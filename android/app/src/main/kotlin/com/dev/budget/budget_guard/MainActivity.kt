@@ -1,0 +1,5 @@
+package com.dev.budget.budget_guard
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()

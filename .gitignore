@@ -1,0 +1,30 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+
+# Android
+android/.gradle/
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+*.jks
+*.keystore
+
+# 构建产物与归档
+dist/
+screens/
+_tmp/
+enc_out.txt
+tool/__pycache__/
+*.log
+
+# 系统
+.DS_Store
+Thumbs.db

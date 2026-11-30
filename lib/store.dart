@@ -492,6 +492,30 @@ class BudgetStore extends ChangeNotifier {
       .where((r) => !r.time.isBefore(start) && r.time.isBefore(end))
       .toList();
 
+  /// 第 [offset] 期的记录（0 = 本期，1 = 上一期），给首页左右箭头翻页用
+  List<SpendRecord> recordsIn(int offset) {
+    final start = cycleStartAt(offset);
+    return recordsBetween(start, start.add(const Duration(days: cycleDays)));
+  }
+
+  /// 第 [offset] 期的消费净额（已扣退款）
+  double spentTotalIn(int offset) =>
+      recordsIn(offset).fold(0.0, (a, r) => a + r.signedAmount);
+
+  /// 第 [offset] 期某分类的消费净额
+  double spentOfIn(String id, int offset) => recordsIn(offset)
+      .where((r) => r.categoryId == id)
+      .fold(0.0, (a, r) => a + r.signedAmount);
+
+  /// 第 [offset] 期的零花净额（不含交通）
+  double pocketSpentIn(int offset) =>
+      spentTotalIn(offset) - spentOfIn(transportId, offset);
+
+  /// 第 [offset] 期的退款总额
+  double refundTotalIn(int offset) => recordsIn(offset)
+      .where((r) => r.refund)
+      .fold(0.0, (a, r) => a + r.amount);
+
   /// 周期内第 [index] 周（0 起算）的第一天
   DateTime weekStartOf(int index) =>
       cycleStart.add(Duration(days: index * 7));

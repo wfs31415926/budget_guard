@@ -6,18 +6,8 @@ import '../models.dart';
 import '../store.dart';
 import '../typography.dart';
 
-/// 分类配色：顺序稳定，同分类在任何窗口里颜色一致。
-const List<Color> kSlicePalette = <Color>[
-  Color(0xFF2E7D6F),
-  Color(0xFF5C9DFF),
-  Color(0xFFF2A94C),
-  Color(0xFFE5716B),
-  Color(0xFF8E7CC3),
-  Color(0xFF4FB3A9),
-  Color(0xFFD9B44A),
-  Color(0xFF7FA05A),
-  Color(0xFFB0879B),
-];
+/// 分类配色（定义在 models.dart，统计页与首页入口图标共用）。
+const List<Color> kSlicePalette = kCategoryPalette;
 
 /// 环形图几何参数：画布 240、环宽 26，半径留出选中放大的余量。
 const double _ringSize = 240;
@@ -804,17 +794,8 @@ class _LegendRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
           child: Row(
             children: <Widget>[
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: slice.color,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(slice.def.icon, size: 16, color: cs.onSurfaceVariant),
-              const SizedBox(width: 6),
+              Icon(slice.def.icon, size: 17, color: slice.color),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   slice.def.name,
@@ -848,6 +829,7 @@ class _LegendRow extends StatelessWidget {
   }
 }
 
+/// 展开的明细列表：支持「按时间倒序 / 按金额从大到小」两种排序。
 class _CategoryRecords extends StatelessWidget {
   const _CategoryRecords({
     required this.slice,
@@ -906,6 +888,17 @@ class _CategoryRecords extends StatelessWidget {
                   ),
                 ),
               ),
+              if (r.refund)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text(
+                    '退款',
+                    style: AppType.caption.copyWith(
+                      fontSize: 10.5,
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
               const SizedBox(width: 8),
               Text(
                 r.refund ? '+¥${money(r.amount)}' : '¥${money(r.amount)}',
@@ -949,19 +942,13 @@ class _CategoryRecords extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Text(
-                '明细 ${records.length} 笔',
-                style: AppType.caption.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const Spacer(),
-              if (refunded > 0)
-                Text(
-                  '已退 ¥${money(refunded)}',
-                  style: AppType.caption.copyWith(color: cs.primary),
-                ),
-            ],
+          Text(
+            refunded > 0
+                ? '明细 ${records.length} 笔 · 已退 ¥${money(refunded)}'
+                : '明细 ${records.length} 笔',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.caption.copyWith(color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
           ..._rows(shown),

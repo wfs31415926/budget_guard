@@ -140,7 +140,7 @@ class SettingsPage extends StatelessWidget {
                   for (final c in store.categories)
                     ListTile(
                       dense: true,
-                      leading: Icon(c.icon, size: 20),
+                      leading: Icon(c.icon, size: 20, color: categoryColorOf(c)),
                       title: Text(c.name),
                       titleTextStyle:
                           AppType.item.copyWith(color: cs.onSurface),

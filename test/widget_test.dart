@@ -113,13 +113,14 @@ void main() {
     expect(find.text('¥3'), findsOneWidget);
   });
 
-  testWidgets('本期超支时标题变成「本期超支」', (WidgetTester tester) async {
+  testWidgets('超支时剩余显示成负数', (WidgetTester tester) async {
     final store = await BudgetStore.load();
     store.addExpense(categoryId: 'snack', amount: 800);
     await tester.pumpWidget(BudgetApp(store: store));
 
-    expect(find.text('本期超支'), findsOneWidget);
-    expect(find.text('本期剩余'), findsNothing);
+    // 预算是 760，花 800 → 剩余 -40，而不是抹掉符号变成 40
+    expect(find.text('本期剩余'), findsOneWidget);
+    expect(find.text('¥-40'), findsOneWidget);
   });
 
   testWidgets('首页滚动分类列表时头部固定', (WidgetTester tester) async {
@@ -222,6 +223,47 @@ void main() {
     );
   });
 
+  testWidgets('明细页可以按金额排序，周期可折叠', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final store = await BudgetStore.load();
+    final now = DateTime.now();
+    store.addExpense(
+      categoryId: 'transport',
+      amount: 12,
+      note: '公交',
+      time: now.subtract(const Duration(hours: 2)),
+    );
+    store.addExpense(
+      categoryId: 'transport',
+      amount: 8,
+      note: '地铁',
+      time: now.subtract(const Duration(hours: 1)),
+    );
+    store.addExpense(categoryId: 'snack', amount: 20, note: '薯片');
+
+    await tester.pumpWidget(BudgetApp(store: store));
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined));
+    await tester.pumpAndSettle();
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+
+    // 默认时间倒序：最新的一笔在最上面
+    expect(top('-¥20'), lessThan(top('-¥8')));
+    expect(top('-¥8'), lessThan(top('-¥12')));
+
+    // 切到按金额：20 → 12 → 8
+    await tester.tap(find.text('按金额'));
+    await tester.pumpAndSettle();
+    expect(top('-¥20'), lessThan(top('-¥12')));
+    expect(top('-¥12'), lessThan(top('-¥8')));
+
+    // 折叠本周期：记录收起，只剩汇总
+    await tester.tap(find.text('本期'));
+    await tester.pumpAndSettle();
+    expect(find.text('-¥12'), findsNothing);
+    expect(find.text('共 3 笔 · ¥40'), findsOneWidget);
+  });
+
   // ── 统计页 ──────────────────────────────────────────────────────────
 
   testWidgets('统计页按分类显示占比与退款净额', (WidgetTester tester) async {
@@ -259,7 +301,7 @@ void main() {
     await tester.tap(find.byTooltip('统计'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('明细'), findsNothing);
+    expect(find.text('明细 2 笔'), findsNothing);
 
     await tester.tap(find.text('交通'));
     await tester.pumpAndSettle();
@@ -630,6 +672,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(_barColors(tester), isNot(contains(kWarnColor)));
   });
+  testWidgets('首页左右箭头翻看往期；只有一期时不显示箭头', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final store = await BudgetStore.load();
+    await tester.pumpWidget(BudgetApp(store: store));
+    await tester.pumpAndSettle();
+
+    // 只有一期：标题后面不给箭头
+    expect(find.byTooltip('上一期'), findsNothing);
+    expect(find.byTooltip('下一期'), findsNothing);
+
+    // 造出上一期：周期起点前移，再补一条上一期的记录
+    final now = DateTime.now();
+    store.setCycleStart(now.subtract(const Duration(days: 30)));
+    store.addExpense(
+      categoryId: 'snack',
+      amount: 12,
+      time: now.subtract(const Duration(days: 10)),
+    );
+    store.addExpense(categoryId: 'snack', amount: 8);
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('上一期'), findsOneWidget);
+    expect(find.byTooltip('下一期'), findsOneWidget);
+
+    // 翻到上一期：只剩那一期的 12 元，且不给「记一笔」避免记错周期
+    await tester.tap(find.byTooltip('上一期'));
+    await tester.pumpAndSettle();
+    expect(find.text('往期剩余'), findsOneWidget);
+    expect(find.text('¥748'), findsOneWidget);
+    expect(find.text('记一笔'), findsNothing);
+
+    // 翻回来
+    await tester.tap(find.byTooltip('下一期'));
+    await tester.pumpAndSettle();
+    expect(find.text('本期剩余'), findsOneWidget);
+    expect(find.text('记一笔'), findsOneWidget);
+  });
+
 }
 
 List<Color?> _barColors(WidgetTester tester) {

@@ -120,7 +120,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             children: <Widget>[
               for (final c in widget.store.categories)
                 ChoiceChip(
-                  avatar: Icon(c.icon, size: 16),
+                  avatar: Icon(c.icon, size: 16, color: categoryColorOf(c)),
                   label: Text(c.name),
                   selected: _categoryId == c.id,
                   onSelected: (_) => setState(() => _categoryId = c.id),

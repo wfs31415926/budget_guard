@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// 版本号：跟 pubspec.yaml 的 version 保持一致，改版本时两处一起改。
-const String kAppVersion = '1.3.0';
+const String kAppVersion = '1.4.0';
 
 /// 预警色：饱和度压低的琥珀色，压在浅色卡片背景上不扎眼。
 const Color kWarnColor = Color(0xFFD98E3C);
@@ -267,3 +267,22 @@ String dayLabel(DateTime d) => '${d.month} 月 ${d.day} 日';
 
 String clockLabel(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// 分类配色：顺序稳定，同一分类在所有界面里颜色一致。
+const List<Color> kCategoryPalette = <Color>[
+  Color(0xFF2E7D6F),
+  Color(0xFF5C9DFF),
+  Color(0xFFF2A94C),
+  Color(0xFFE5716B),
+  Color(0xFF8E7CC3),
+  Color(0xFF4FB3A9),
+  Color(0xFFD9B44A),
+  Color(0xFF7FA05A),
+  Color(0xFFB0879B),
+];
+
+/// 分类自己的颜色：跟着 colorIndex 走，新建/删除分类都不会让老分类换色。
+Color categoryColorOf(CategoryDef def) {
+  final i = def.colorIndex < 0 ? 0 : def.colorIndex;
+  return kCategoryPalette[i % kCategoryPalette.length];
+}
